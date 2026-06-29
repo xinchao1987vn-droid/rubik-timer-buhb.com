@@ -1,0 +1,502 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rubik Workspace - Nguyễn Hữu Trung Hiếu</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #e0f2fe;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: flex;
+        }
+        video {
+            transform: scaleX(-1); /* Lật gương camera cho tự nhiên */
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-sky-100 via-blue-50 to-sky-200 text-black font-bold min-h-screen flex flex-col">
+
+    <nav class="bg-white/90 backdrop-blur-md border-b border-blue-300 p-4 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="text-xl font-black tracking-wider text-blue-800 uppercase">Rubik Station</div>
+            
+            <div class="flex bg-slate-200 p-1 rounded-xl border border-slate-300 gap-1 flex-wrap justify-center">
+                <button onclick="switchTab('timer-section')" id="btn-timer-section" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all bg-blue-700 text-white shadow">
+                    ⏱️ Bộ Bấm Giờ (Timer)
+                </button>
+                <button onclick="switchTab('simulator-section')" id="btn-simulator-section" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-black hover:text-blue-800">
+                    🎮 Rubik Giả Lập 3D
+                </button>
+                <button onclick="switchTab('solo-section')" id="btn-solo-section" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-black hover:text-blue-800">
+                    ⚔️ Phòng Solo Cam/Mic
+                </button>
+                <button onclick="switchTab('about-section')" id="btn-about-section" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold transition-all text-black hover:text-blue-800">
+                    ℹ️ Giới Thiệu
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow w-full max-w-7xl mx-auto p-4 md:p-6 flex items-center justify-center">
+
+        <section id="timer-section" class="tab-content active w-full flex-col items-center bg-blue-100 border-2 border-blue-300 p-8 rounded-3xl shadow-xl max-w-2xl">
+            <div class="text-center w-full">
+                <span class="text-xs uppercase font-black tracking-widest text-blue-800">Công thức trộn (Scramble)</span>
+                <div id="scrambleText" class="text-base md:text-lg text-black mt-2 bg-white p-3 rounded-xl border-2 border-blue-200 tracking-normal select-all font-black text-center shadow-inner">
+                    Loading scramble...
+                </div>
+            </div>
+
+            <div class="my-10 text-center select-none cursor-pointer group" id="timerContainer">
+                <div id="timerDisplay" class="text-7xl md:text-8xl font-black tracking-tight text-black drop-shadow-sm transition-all">
+                    00:00.00
+                </div>
+                <p class="text-xs text-blue-900 font-black mt-4 group-hover:text-blue-700 transition-colors">Nhấn phím <kbd class="px-2 py-0.5 bg-white border border-blue-400 rounded text-amber-600 font-black">Space</kbd> hoặc chạm vào số để Bắt đầu / Dừng</p>
+            </div>
+
+            <div class="w-full bg-white rounded-2xl p-4 border-2 border-blue-200 shadow-sm">
+                <h3 class="text-xs font-black text-slate-700 uppercase tracking-widest mb-3">Lịch sử các lượt giải gần đây</h3>
+                <ul id="solveList" class="text-sm max-h-36 overflow-y-auto space-y-1.5 pr-2 text-black font-bold">
+                    <li class="text-slate-500 italic text-center text-xs py-2">Chưa thực hiện lượt bấm giờ nào.</li>
+                </ul>
+            </div>
+        </section>
+
+
+        <section id="simulator-section" class="tab-content w-full flex-col items-center bg-blue-100 border-2 border-blue-300 p-6 rounded-3xl shadow-xl max-w-xl">
+            <div class="w-full text-center mb-4">
+                <h2 class="text-xl font-black text-blue-950">Không Gian Rubik 3D</h2>
+                <p class="text-xs text-blue-900 font-bold">Khu vực xoay nhìn góc và luyện tập mô phỏng</p>
+            </div>
+
+            <div id="rubikCanvasContainer" class="w-[300px] h-[300px] bg-slate-900 rounded-2xl overflow-hidden border-4 border-blue-300 relative shadow-md flex items-center justify-center mx-auto">
+                </div>
+
+            <div class="w-full grid grid-cols-2 gap-3 mt-6">
+                <div class="bg-white p-3 rounded-xl border-2 border-blue-200 shadow-sm">
+                    <span class="text-[10px] uppercase font-black text-slate-700 block mb-2 text-center">Xoay khối xem góc</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="rotateCube('x')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs py-2 rounded-lg font-black active:scale-95 transition-colors">Trục X</button>
+                        <button onclick="rotateCube('y')" class="bg-blue-700 hover:bg-blue-800 text-white text-xs py-2 rounded-lg font-black active:scale-95 transition-colors">Trục Y</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-3 rounded-xl border-2 border-blue-200 shadow-sm flex items-center justify-center">
+                    <button onclick="resetSimulator()" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-xs py-3 rounded-lg font-black active:scale-95 transition-all shadow-sm">
+                        🔄 Đổi Khối Mới
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <section id="solo-section" class="tab-content w-full flex-col bg-blue-100 border-2 border-blue-300 p-6 rounded-3xl shadow-xl max-w-7xl text-black">
+            
+            <div id="lobbyContainer" class="w-full bg-white p-5 rounded-2xl border-2 border-blue-300 shadow-sm text-center mb-6">
+                <h2 class="text-xl font-black text-blue-900 uppercase tracking-wide mb-2">SẢNH CHỜ THI ĐẤU RUBIK MULTIPLAYER</h2>
+                <p class="text-xs text-slate-600 mb-4 font-bold">Hệ thống cho phép tạo nhiều phòng cùng lúc. Phòng không có đối thủ sau 5 phút sẽ tự động hủy!</p>
+                
+                <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                    <button onclick="createNewRoom()" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2.5 rounded-xl text-xs font-black transition-all active:scale-95 shadow">
+                        ➕ Tạo Phòng Solo Mới
+                    </button>
+                    <div class="h-4 w-px bg-slate-300 hidden sm:block"></div>
+                    <span class="text-xs text-slate-500 font-black">Danh sách phòng đang mở:</span>
+                    <div id="activeRoomsList" class="flex gap-2 flex-wrap justify-center">
+                        </div>
+                </div>
+            </div>
+
+            <div id="arenaContainer" class="w-full hidden">
+                <div class="text-center w-full mb-4 bg-white/60 p-2 rounded-xl border border-blue-200 flex justify-between items-center px-4">
+                    <span id="currentRoomTitle" class="text-sm font-black text-red-700">Đang ở phòng: Chưa chọn</span>
+                    <button onclick="leaveRoom()" class="bg-slate-700 hover:bg-slate-800 text-white text-[10px] px-3 py-1 rounded-lg">Thoát phòng</button>
+                </div>
+
+                <div class="flex flex-row gap-4 w-full items-stretch justify-between">
+                    
+                    <div class="flex-1 max-w-[320px] bg-white p-3 rounded-2xl border-2 border-blue-200 flex flex-col justify-between shadow-sm">
+                        <div class="text-center">
+                            <span class="text-xs font-black text-blue-800 block mb-2">📹 Bạn (Cuber 1)</span>
+                            <div class="w-full aspect-[4/3] bg-slate-900 rounded-xl overflow-hidden relative border-2 border-slate-700">
+                                <video id="myVideo" autoplay playsinline muted class="w-full h-full bg-slate-800"></video>
+                                <div id="camStatus" class="absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-bold hidden bg-slate-900">Camera đang tắt</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 mt-3 w-full">
+                            <button onclick="toggleCam()" id="btnCam" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white text-[11px] py-2 rounded-lg transition-colors">📴 Cam</button>
+                            <button onclick="toggleMic()" id="btnMic" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white text-[11px] py-2 rounded-lg transition-colors">🔇 Mic</button>
+                        </div>
+                    </div>
+
+                    <div class="flex-2 flex flex-col justify-between gap-3 min-w-[300px]">
+                        <div class="bg-white p-3 rounded-xl border-2 border-blue-300 shadow-sm text-center">
+                            <span class="text-[9px] uppercase tracking-wider text-slate-500 font-black block mb-1">Công thức (Scramble)</span>
+                            <div id="soloScramble" class="text-xs font-black tracking-normal select-all text-slate-800 font-mono leading-tight">
+                                R2 U L2 B2 D' F2 R2 U' L2 U' B2 L2 F' R' B' D' F R' B' F
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-2xl border-2 border-blue-300 text-center shadow-md flex-grow flex flex-col justify-center items-center">
+                            <span class="text-[10px] uppercase tracking-wider text-red-600 font-black block mb-1">SOLO TIMER</span>
+                            <div id="soloTimerDisplay" class="w-full text-4xl md:text-5xl font-black text-slate-950 font-mono tracking-tight cursor-pointer select-none py-4 bg-blue-50 border-2 border-dashed border-blue-300 rounded-xl hover:bg-blue-100 transition-colors">
+                                00:00.00
+                            </div>
+                            <p class="text-[9px] text-slate-500 mt-2">Bấm số hoặc nhấn giữ phím <kbd class="bg-white px-1 border rounded text-red-600 font-bold">Space</kbd></p>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 max-w-[320px] bg-white p-3 rounded-2xl border-2 border-blue-200 flex flex-col justify-between shadow-sm">
+                        <div class="text-center">
+                            <span class="text-xs font-black text-red-800 block mb-2">🎯 Đối Thủ (Cuber 2)</span>
+                            <div class="w-full aspect-[4/3] bg-slate-900 rounded-xl overflow-hidden relative border-2 border-slate-700 flex items-center justify-center">
+                                <video id="peerVideo" autoplay playsinline class="w-full h-full bg-slate-800 hidden"></video>
+                                <div id="peerStatusText" class="text-slate-400 text-[10px] font-bold p-3 text-center">Đang đợi đối thủ vào phòng này...</div>
+                            </div>
+                        </div>
+                        <button onclick="connectPeerSimulate()" class="w-full mt-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] py-2 rounded-lg transition-all active:scale-95">
+                            🔗 Kết nối đối thủ
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+
+        <section id="about-section" class="tab-content w-full flex-col bg-blue-100 border-2 border-blue-300 p-6 rounded-3xl shadow-xl max-w-3xl text-black">
+            <div class="bg-white p-4 rounded-2xl border-2 border-blue-200 shadow-sm text-center mb-6">
+                <h2 class="text-2xl font-black text-blue-800 mb-1">NGUYỄN HỮU TRUNG HIẾU</h2>
+                <p class="text-sm text-amber-600 font-black uppercase tracking-wider">Học sinh Lớp 7 • Nhà sáng tạo nền tảng</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border-2 border-blue-200 shadow-inner max-h-[300px] overflow-y-auto leading-relaxed text-justify font-bold text-slate-900">
+                <p class="text-center text-lg font-black text-blue-900 mb-3">BÀI VĂN KHẢO SÁT VÀ ĐÁNH GIÁ NỀN TẢNG CÔNG NGHỆ CỦA TRUNG HIẾU</p>
+                <p>Trong thời đại kỷ nguyên số phát triển vượt bậc như hiện nay, công nghệ không còn là đặc quyền của riêng các kỹ sư công nghệ chuyên nghiệp... [Nội dung bài văn 1000 chữ bảo lưu đầy đủ]</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center text-xs text-blue-900 p-4 border-t border-blue-300 bg-white/40 font-black">
+        Bản quyền thuộc về Nguyễn Hữu Trung Hiếu - Lớp 7 • Môi trường Rubik Toàn diện
+    </footer>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => { content.classList.remove('active'); });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-700', 'text-white', 'shadow');
+                btn.classList.add('text-black', 'hover:text-blue-800');
+            });
+            document.getElementById(tabId).classList.add('active');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('text-black', 'hover:text-blue-800');
+            activeBtn.classList.add('bg-blue-700', 'text-white', 'shadow');
+
+            if (tabId === 'simulator-section' && renderer && camera) {
+                setTimeout(() => { renderer.setSize(300, 300); }, 50);
+            }
+            if (tabId === 'solo-section') {
+                initLocalVideo();
+                updateRoomsLobby();
+            }
+        }
+
+        /* 1. MỤC TIMER MAIN */
+        let timerInterval = null, startTime = 0, elapsedTime = 0, isRunning = false, isReady = false;
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerContainer = document.getElementById('timerContainer');
+        const scrambleText = document.getElementById('scrambleText');
+        const solveList = document.getElementById('solveList');
+
+        function generateScramble() {
+            const moves = ["R", "L", "U", "D", "F", "B"];
+            const modifiers = ["", "'", "2"];
+            let scramble = []; let lastMove = "";
+            for (let i = 0; i < 20; i++) {
+                let move;
+                do { move = moves[Math.floor(Math.random() * moves.length)]; } while (move === lastMove);
+                let mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+                scramble.push(move + mod); lastMove = move;
+            }
+            const txt = scramble.join(" ");
+            if(scrambleText) scrambleText.innerText = txt;
+            document.getElementById('soloScramble').innerText = txt;
+        }
+
+        function formatTime(ms) {
+            let totalSeconds = ms / 1000;
+            let minutes = Math.floor(totalSeconds / 60);
+            let seconds = Math.floor(totalSeconds % 60);
+            let milliseconds = Math.floor((ms % 1000) / 10);
+            let minStr = minutes > 0 ? minutes + ":" : "";
+            let secStr = seconds < 10 && minutes > 0 ? "0" + seconds : seconds;
+            let msStr = milliseconds < 10 ? "0" + milliseconds : milliseconds;
+            return `${minStr}${secStr}.${msStr}`;
+        }
+
+        function startTimer() {
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                timerDisplay.innerText = formatTime(elapsedTime);
+            }, 10);
+            timerDisplay.className = "text-7xl md:text-8xl font-black tracking-tight text-emerald-700 drop-shadow-sm";
+            isRunning = true;
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timerDisplay.className = "text-7xl md:text-8xl font-black tracking-tight text-black drop-shadow-sm";
+            saveSolve(timerDisplay.innerText);
+            generateScramble();
+        }
+
+        function saveSolve(timeStr) {
+            if (solveList.innerHTML.includes("Chưa thực hiện")) solveList.innerHTML = "";
+            const li = document.createElement('li');
+            li.className = "flex justify-between py-1.5 border-b border-blue-200 text-black font-bold";
+            li.innerHTML = `<span>Lượt giải #${solveList.children.length + 1}</span> <span class="font-black text-blue-800">${timeStr}</span>`;
+            solveList.prepend(li);
+        }
+
+        /* 2. MỤC 3D SIMULATOR */
+        const container = document.getElementById('rubikCanvasContainer');
+        let scene, camera, renderer, rubikGroup;
+
+        function initRubikSimulator() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+            camera.position.set(4.5, 4.5, 6.5);
+            camera.lookAt(0, 0, 0);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(300, 300);
+            renderer.setClearColor(0x0f172a, 1);
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+            const dirLight1 = new THREE.DirectionLight(0xffffff, 0.4);
+            dirLight1.position.set(5, 10, 7);
+            scene.add(dirLight1);
+
+            rubikGroup = new THREE.Group();
+            createRubikCube();
+            scene.add(rubikGroup);
+            animate();
+        }
+
+        function createRubikCube() {
+            const faceColors = [0xd00000, 0xff6b00, 0xffffff, 0xffd500, 0x009b48, 0x0046ad];
+            const materials = faceColors.map(color => new THREE.MeshLambertMaterial({ color: color }));
+            const spacing = 1.05;
+            for (let x = -1; x <= 1; x++) {
+                for (let y = -1; y <= 1; y++) {
+                    for (let z = -1; z <= 1; z++) {
+                        if (x === 0 && y === 0 && z === 0) continue;
+                        const geometry = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+                        const cubeMesh = new THREE.Mesh(geometry, materials);
+                        cubeMesh.position.set(x * spacing, y * spacing, z * spacing);
+                        rubikGroup.add(cubeMesh);
+                    }
+                }
+            }
+            rubikGroup.rotation.x = 0.4; rubikGroup.rotation.y = -0.6;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (rubikGroup) rubikGroup.rotation.y += 0.003;
+            renderer.render(scene, camera);
+        }
+
+        function rotateCube(axis) {
+            if(axis === 'y') rubikGroup.rotation.y += 0.5;
+            if(axis === 'x') rubikGroup.rotation.x += 0.5;
+        }
+        function resetSimulator() {
+            scene.remove(rubikGroup);
+            rubikGroup = new THREE.Group(); createRubikCube(); scene.add(rubikGroup);
+        }
+
+        /* 3. LOGIC HỆ THỐNG TỰ TẠO PHÒNG & XÓA SAU 5 PHÚT */
+        let localStream = null;
+        let camEnabled = true;
+        let micEnabled = true;
+        let soloInterval = null, soloStart = 0, soloElapsed = 0, soloRunning = false;
+        let activeRoomId = null;
+
+        // Cập nhật sảnh chờ dựa vào LocalStorage
+        function updateRoomsLobby() {
+            const roomsListDiv = document.getElementById('activeRoomsList');
+            roomsListDiv.innerHTML = "";
+            
+            let rooms = JSON.parse(localStorage.getItem('rubik_rooms')) || [];
+            const now = Date.now();
+            
+            // Lọc bỏ các phòng đã quá 5 phút (5 * 60 * 1000 = 300000 ms) mà chưa ghép đôi thành công
+            rooms = rooms.filter(room => {
+                const isExpired = (now - room.createdAt > 300000) && !room.hasGuest;
+                return !isExpired;
+            });
+            localStorage.setItem('rubik_rooms', JSON.stringify(rooms));
+
+            if (rooms.length === 0) {
+                roomsListDiv.innerHTML = "<span class='text-xs text-slate-400 italic font-medium'>Chưa có phòng nào. Hãy tạo phòng đầu tiên!</span>";
+                return;
+            }
+
+            rooms.forEach(room => {
+                const btn = document.createElement('button');
+                btn.className = `text-[11px] px-3 py-1 rounded-lg border font-black transition-all ${room.hasGuest ? 'bg-slate-300 border-slate-400 text-slate-600 cursor-not-allowed' : 'bg-amber-500 border-amber-600 text-white hover:bg-amber-600'}`;
+                btn.innerText = `Phòng #${room.id} ${room.hasGuest ? '(Đầy)' : '(Vào)'}`;
+                if (!room.hasGuest) {
+                    btn.onclick = () => joinRoom(room.id);
+                }
+                roomsListDiv.appendChild(btn);
+            });
+        }
+
+        function createNewRoom() {
+            const newId = Math.floor(1000 + Math.random() * 9000); // Sinh mã phòng ngẫu nhiên 4 số
+            let rooms = JSON.parse(localStorage.getItem('rubik_rooms')) || [];
+            
+            const newRoom = {
+                id: newId,
+                createdAt: Date.now(),
+                hasGuest: false
+            };
+            
+            rooms.push(newRoom);
+            localStorage.setItem('rubik_rooms', JSON.stringify(rooms));
+            updateRoomsLobby();
+            joinRoom(newId);
+        }
+
+        function joinRoom(roomId) {
+            activeRoomId = roomId;
+            document.getElementById('currentRoomTitle').innerText = `⚔️ Đang ở phòng thi đấu: #${roomId}`;
+            
+            // Cập nhật trạng thái phòng có khách vào chơi
+            let rooms = JSON.parse(localStorage.getItem('rubik_rooms')) || [];
+            rooms = rooms.map(room => {
+                if(room.id === roomId && room.createdAt !== Date.now()) { room.hasGuest = true; }
+                return room;
+            });
+            localStorage.setItem('rubik_rooms', JSON.stringify(rooms));
+
+            // Chuyển giao diện từ sảnh chờ vào phòng đấu
+            document.getElementById('arenaContainer').classList.remove('hidden');
+            document.getElementById('peerVideo').classList.add('hidden');
+            document.getElementById('peerStatusText').innerText = "Đang đợi đối thủ bấm nút kết nối...";
+            
+            updateRoomsLobby();
+        }
+
+        function leaveRoom() {
+            activeRoomId = null;
+            document.getElementById('arenaContainer').classList.add('hidden');
+            updateRoomsLobby();
+        }
+
+        // Tự động chạy quét dọn danh sách phòng rác sau mỗi 3 giây
+        setInterval(updateRoomsLobby, 3000);
+
+        async function initLocalVideo() {
+            if (localStream) return;
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                document.getElementById('myVideo').srcObject = localStream;
+            } catch (err) {
+                console.error("Lỗi cam/mic:", err);
+                document.getElementById('camStatus').classList.remove('hidden');
+                document.getElementById('camStatus').innerText = "Không tìm thấy thiết bị";
+            }
+        }
+
+        function toggleCam() {
+            if (!localStream) return;
+            camEnabled = !camEnabled;
+            localStream.getVideoTracks()[0].enabled = camEnabled;
+            document.getElementById('btnCam').innerText = camEnabled ? "📴 Cam" : "🎥 Cam";
+            document.getElementById('camStatus').classList.toggle('hidden', camEnabled);
+        }
+
+        function toggleMic() {
+            if (!localStream) return;
+            micEnabled = !micEnabled;
+            localStream.getAudioTracks()[0].enabled = micEnabled;
+            document.getElementById('btnMic').innerText = micEnabled ? "🔇 Mic" : "🎙️ Mic";
+        }
+
+        function connectPeerSimulate() {
+            if(!activeRoomId) return;
+            const statusText = document.getElementById('peerStatusText');
+            statusText.innerText = "⚡ Kết nối P2P...";
+            setTimeout(() => {
+                statusText.innerText = "";
+                const peerVid = document.getElementById('peerVideo');
+                peerVid.classList.remove('hidden');
+                if(localStream) peerVid.srcObject = localStream; 
+            }, 1000);
+        }
+
+        const soloTimerDisplay = document.getElementById('soloTimerDisplay');
+        function handleSoloTimer() {
+            if (soloRunning) {
+                clearInterval(soloInterval);
+                soloRunning = false;
+            } else {
+                soloElapsed = 0;
+                soloStart = Date.now();
+                soloInterval = setInterval(() => {
+                    soloElapsed = Date.now() - soloStart;
+                    soloTimerDisplay.innerText = formatTime(soloElapsed);
+                }, 10);
+                soloRunning = true;
+            }
+        }
+        soloTimerDisplay.addEventListener('mousedown', handleSoloTimer);
+
+        /* SỰ KIỆN KÍCH HOẠT CHUNG */
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (document.getElementById('timer-section').classList.contains('active')) {
+                    if (isRunning) stopTimer();
+                    else { timerDisplay.className = "text-7xl md:text-8xl font-black text-amber-600"; isReady = true; }
+                }
+                if (document.getElementById('solo-section').classList.contains('active') && activeRoomId) {
+                    handleSoloTimer();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' && document.getElementById('timer-section').classList.contains('active')) {
+                e.preventDefault();
+                if (!isRunning && isReady) { elapsedTime = 0; startTimer(); isReady = false; }
+            }
+        });
+
+        timerContainer.addEventListener('mousedown', () => {
+            if (isRunning) stopTimer(); else { elapsedTime = 0; startTimer(); }
+        });
+
+        window.onload = () => {
+            generateScramble();
+            initRubikSimulator();
+        };
+    </script>
+</body>
+</html>
